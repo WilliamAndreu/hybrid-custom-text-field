@@ -3,9 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../hybrid_custom_text_field.dart';
 import '../../../models/configs/hybrid_text_field_config.dart';
-import '../../../utils/countries_helper.dart';
 import '../../../utils/validation_utils.dart';
-import '../../../validations/validation_constants.dart';
 
 part 'hybrid_custom_phone_text_field_event.dart';
 part 'hybrid_custom_phone_text_field_state.dart';
@@ -30,7 +28,6 @@ class HybridCustomPhoneTextFieldBloc extends Bloc<HybridCustomPhoneTextFieldEven
         HybridCustomPhoneTextFieldChanged() => _onChanged(event, emit),
         HybridCustomPhoneTextFieldCountryChanged() => _onCountryChanged(event, emit),
         HybridCustomPhoneTextFieldCountrySearched() => _onCountrySearched(event, emit),
-        HybridCustomPhoneTextFieldFormValidationsReceived() => _onFormValidationReceived(event, emit),
       };
     });
   }
@@ -40,7 +37,7 @@ class HybridCustomPhoneTextFieldBloc extends Bloc<HybridCustomPhoneTextFieldEven
     Emitter<HybridCustomPhoneTextFieldState> emit,
   ) async {
     final validations = ValidationUtils().getAllValidations(_config);
-    final countries = CountriesHelper.countries;
+    final countries = event.countries ?? CountriesHelper.countries;
 
     if (event.selectedCountry != null) {
       validations.add(
@@ -49,33 +46,27 @@ class HybridCustomPhoneTextFieldBloc extends Bloc<HybridCustomPhoneTextFieldEven
           max: event.selectedCountry!.maxLength,
         ),
       );
-
-      emit(
-        HybridCustomPhoneTextFieldSuccess(
-          data: state.data.copyWith(
-            validations: validations,
-            countries: countries,
-            selectedCountry: event.selectedCountry,
-            filteredCountries: countries,
-          ),
+    } else {
+      validations.add(
+        ValidationConstants.phone(
+          min: state.data.selectedCountry.minLength,
+          max: state.data.selectedCountry.maxLength,
         ),
       );
-      return;
     }
 
-    validations.add(
-      ValidationConstants.phone(
-        min: state.data.selectedCountry.minLength,
-        max: state.data.selectedCountry.maxLength,
-      ),
-    );
+    final hasError = validations.any((v) => !v.validate(''));
+    final error = hasError ? validations.firstWhere((v) => !v.validate('')) : null;
 
     emit(
       HybridCustomPhoneTextFieldSuccess(
         data: state.data.copyWith(
           validations: validations,
           countries: countries,
+          selectedCountry: event.selectedCountry,
           filteredCountries: countries,
+          hasError: hasError,
+          errorMessage: () => error?.errorMessage,
         ),
       ),
     );
@@ -143,19 +134,4 @@ class HybridCustomPhoneTextFieldBloc extends Bloc<HybridCustomPhoneTextFieldEven
     );
   }
 
-  Future<void> _onFormValidationReceived(
-    HybridCustomPhoneTextFieldFormValidationsReceived event,
-    Emitter<HybridCustomPhoneTextFieldState> emit,
-  ) async {
-    final mergedValidations = [
-      ...state.data.validations,
-      ...event.mergedValidations,
-    ];
-
-    emit(
-      HybridCustomPhoneTextFieldSuccess(
-        data: state.data.copyWith(validations: mergedValidations),
-      ),
-    );
-  }
 }

@@ -8,7 +8,9 @@ import '../../../utils/validation_utils.dart';
 part 'hybrid_custom_base_text_field_event.dart';
 part 'hybrid_custom_base_text_field_state.dart';
 
-class HybridCustomBaseTextFieldBloc extends Bloc<HybridCustomBaseTextFieldEvent, HybridCustomBaseTextFieldState> {
+class HybridCustomBaseTextFieldBloc
+    extends
+        Bloc<HybridCustomBaseTextFieldEvent, HybridCustomBaseTextFieldState> {
   /// The config provided by the consumer. Used to derive validation rules and
   /// to read search-specific settings (e.g. sort order).
   final HybridTextFieldConfig _config;
@@ -24,18 +26,28 @@ class HybridCustomBaseTextFieldBloc extends Bloc<HybridCustomBaseTextFieldEvent,
       await switch (event) {
         HybridCustomBaseTextFieldStarted() => _onStarted(event, emit),
         HybridCustomBaseTextFieldChanged() => _onChanged(event, emit),
-        HybridCustomBaseTextFieldFormValidationsReceived() => _onFormValidationReceived(event, emit),
       };
     });
   }
 
   /// Initializes the base text field by loading all validation rules derived
-  /// from the config via [ValidationUtils].
-  Future<void> _onStarted(HybridCustomBaseTextFieldStarted event, Emitter<HybridCustomBaseTextFieldState> emit) async {
+  /// from the config via [ValidationUtils], then validates against the empty
+  /// string so the form can know the correct initial error state without
+  /// waiting for the first user keystroke.
+  Future<void> _onStarted(
+    HybridCustomBaseTextFieldStarted event,
+    Emitter<HybridCustomBaseTextFieldState> emit,
+  ) async {
     final validations = ValidationUtils().getAllValidations(_config);
+    final hasError = validations.any((v) => !v.validate(''));
+    final error = hasError ? validations.firstWhere((v) => !v.validate('')) : null;
     emit(
       HybridCustomBaseTextFieldSuccess(
-        data: state.data.copyWith(validations: validations),
+        data: state.data.copyWith(
+          validations: validations,
+          hasError: hasError,
+          errorMessage: () => error?.errorMessage,
+        ),
       ),
     );
   }
@@ -43,12 +55,19 @@ class HybridCustomBaseTextFieldBloc extends Bloc<HybridCustomBaseTextFieldEvent,
   /// Runs all configured validation rules against the current value on every
   /// keystroke and updates [HybridCustomBaseTextFieldData.hasError] /
   /// [HybridCustomBaseTextFieldData.errorMessage] accordingly.
-  Future<void> _onChanged(HybridCustomBaseTextFieldChanged event, Emitter<HybridCustomBaseTextFieldState> emit) async {
-    final hasError = state.data.validations.any((v) => !v.validate(event.value.trim()));
+  Future<void> _onChanged(
+    HybridCustomBaseTextFieldChanged event,
+    Emitter<HybridCustomBaseTextFieldState> emit,
+  ) async {
+    final hasError = state.data.validations.any(
+      (v) => !v.validate(event.value.trim()),
+    );
 
     ValidationTextFieldEntity? error;
     if (hasError) {
-      error = state.data.validations.firstWhere((v) => !v.validate(event.value.trim()));
+      error = state.data.validations.firstWhere(
+        (v) => !v.validate(event.value.trim()),
+      );
     }
 
     emit(
@@ -61,19 +80,4 @@ class HybridCustomBaseTextFieldBloc extends Bloc<HybridCustomBaseTextFieldEvent,
     );
   }
 
-  Future<void> _onFormValidationReceived(
-    HybridCustomBaseTextFieldFormValidationsReceived event,
-    Emitter<HybridCustomBaseTextFieldState> emit,
-  ) async {
-    final mergedValidations = [
-      ...state.data.validations,
-      ...event.mergedValidations,
-    ];
-
-    emit(
-      HybridCustomBaseTextFieldSuccess(
-        data: state.data.copyWith(validations: mergedValidations),
-      ),
-    );
-  }
 }

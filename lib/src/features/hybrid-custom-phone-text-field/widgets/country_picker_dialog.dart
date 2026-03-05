@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/entities/country_entity.dart';
-import '../../../style/country_picker_dialog_style.dart';
+import '../../../theme/country_picker_dialog_theme.dart';
 
 /// A dialog that allows users to pick a country from a list.
 ///
@@ -28,7 +28,7 @@ class CountryPickerDialog extends StatefulWidget {
   /// Title displayed at the top of the dialog.
   final String dialogTitle;
 
-  final CountryPickerDialogStyle style;
+  final CountryPickerDialogTheme style;
 
   /// Creates a country picker dialog.
   const CountryPickerDialog({
@@ -90,7 +90,7 @@ class _CountryPickerDialogState extends State<CountryPickerDialog> {
                   InputDecoration(
                     border: widget.style.searchStyle.border,
                     suffixIcon: widget.style.searchStyle.suffixIcon,
-                    hintText: 'Busca un país',
+                    hintText: 'Busca un país',
                     hintStyle: widget.style.searchStyle.hintStyle,
                     fillColor: widget.style.searchStyle.fillColor,
                     focusedBorder: widget.style.searchStyle.focusedBorder,
